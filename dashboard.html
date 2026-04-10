@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Library Dashboard</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f4f4;
+padding:20px;
+}
+
+h2{
+text-align:center;
+}
+
+form{
+background:white;
+padding:15px;
+margin-bottom:20px;
+border-radius:5px;
+}
+
+input{
+padding:8px;
+margin:5px;
+}
+
+button{
+padding:8px 12px;
+cursor:pointer;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+background:white;
+}
+
+th,td{
+border:1px solid #ccc;
+padding:10px;
+text-align:center;
+}
+
+.expired{
+background:#ffcccc;
+}
+
+.today{
+background:#fff3cd;
+}
+
+.tomorrow{
+background:#d4edda;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>Eklavya Library Dashboard</h2>
+
+<form id="studentForm">
+
+<input id="name" placeholder="Student Name" required>
+
+<input id="seat" placeholder="Seat Number" required>
+
+<input id="start" type="date" required>
+
+<input id="expiry" type="date" required>
+
+<button type="submit">Add Student</button>
+
+</form>
+
+<table id="table"></table>
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function(){
+
+let form = document.getElementById("studentForm");
+let table = document.getElementById("table");
+
+let students = JSON.parse(localStorage.getItem("students")) || [];
+
+let editIndex = -1;
+
+
+function formatDate(date){
+let d = new Date(date);
+return d.toLocaleDateString();
+}
+
+
+function getStatus(expiry){
+
+let today = new Date();
+today.setHours(0,0,0,0);
+
+let expDate = new Date(expiry);
+expDate.setHours(0,0,0,0);
+
+let diff = (expDate - today)/(1000*60*60*24);
+
+if(diff < 0) return "EXPIRED";
+if(diff === 0) return "EXPIRES TODAY";
+if(diff === 1) return "EXPIRES TOMORROW";
+
+return "ACTIVE";
+}
+
+
+function renderTable(){
+
+table.innerHTML = `
+<tr>
+<th>S.No</th>
+<th>Name</th>
+<th>Seat</th>
+<th>Start</th>
+<th>Expiry</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+`;
+
+students.forEach((student,index)=>{
+
+let row = table.insertRow();
+
+row.insertCell(0).innerHTML = index+1;
+row.insertCell(1).innerHTML = student.name;
+row.insertCell(2).innerHTML = student.seat;
+row.insertCell(3).innerHTML = formatDate(student.start);
+row.insertCell(4).innerHTML = formatDate(student.expiry);
+
+let status = getStatus(student.expiry);
+row.insertCell(5).innerHTML = status;
+
+let action = row.insertCell(6);
+
+action.innerHTML = `
+<button onclick="editStudent(${index})">Edit</button>
+<button onclick="deleteStudent(${index})">Delete</button>
+`;
+
+if(status==="EXPIRED") row.classList.add("expired");
+if(status==="EXPIRES TODAY") row.classList.add("today");
+if(status==="EXPIRES TOMORROW") row.classList.add("tomorrow");
+
+});
+
+}
+
+
+form.addEventListener("submit",function(e){
+
+e.preventDefault();
+
+let student={
+name:document.getElementById("name").value,
+seat:document.getElementById("seat").value,
+start:document.getElementById("start").value,
+expiry:document.getElementById("expiry").value
+};
+
+if(editIndex!==-1){
+
+students[editIndex]=student;
+editIndex=-1;
+
+form.querySelector("button").innerText="Add Student";
+
+}
+else{
+
+students.push(student);
+
+}
+
+localStorage.setItem("students",JSON.stringify(students));
+
+renderTable();
+
+form.reset();
+
+});
+
+
+window.editStudent=function(index){
+
+let s=students[index];
+
+document.getElementById("name").value=s.name;
+document.getElementById("seat").value=s.seat;
+document.getElementById("start").value=s.start;
+document.getElementById("expiry").value=s.expiry;
+
+editIndex=index;
+
+form.querySelector("button").innerText="Update Student";
+
+}
+
+
+window.deleteStudent=function(index){
+
+if(confirm("Delete this student?")){
+
+students.splice(index,1);
+
+localStorage.setItem("students",JSON.stringify(students));
+
+renderTable();
+
+}
+
+}
+
+
+setInterval(renderTable,60000);
+
+renderTable();
+
+});
+
+</script>
+
+</body>
+</html>
